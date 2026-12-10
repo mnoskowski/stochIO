@@ -6,7 +6,8 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
-from app.core.database import db, settings
+from app.core.config import settings
+from app.core.database import db
 
 
 @asynccontextmanager
@@ -23,7 +24,7 @@ app.add_middleware(
     allow_origins=settings.CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
-    allow_credentials=True
+    allow_credentials=True,
 )
 app.include_router(auth_router)
 

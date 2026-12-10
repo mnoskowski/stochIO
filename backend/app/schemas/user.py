@@ -9,6 +9,7 @@ class RegisterRequest(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
 
+
 class User(BaseModel):
     id: int
     username: str
@@ -17,6 +18,7 @@ class User(BaseModel):
     disabled: bool
     first_name: str | None = None
     last_name: str | None = None
+
 
 class LoginRequest(BaseModel):
     username: str

@@ -5,14 +5,13 @@ from urllib.parse import urlparse
 import pytest
 from httpx2 import ASGITransport, AsyncClient
 
-
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://dev:dev@localhost:5433/stochio_test"
 )
 
 os.environ.setdefault(
     "SECRET_KEY",
-    "10zfl2c6p5nniqbc0sttmjpowot694ei", # 32 characters
+    "10zfl2c6p5nniqbc0sttmjpowot694ei",  # 32 characters
 )
 
 os.environ.setdefault("AUTH_COOKIE_SECURE", "false")
