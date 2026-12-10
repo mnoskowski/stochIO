@@ -10,13 +10,19 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://dev:dev@localhost:5433/stochio_test"
 )
 
+os.environ.setdefault(
+    "SECRET_KEY",
+    "10zfl2c6p5nniqbc0sttmjpowot694ei", # 32 characters
+)
+
+os.environ.setdefault("AUTH_COOKIE_SECURE", "false")
+
 suffix = urlparse(TEST_DATABASE_URL).path.lstrip("/")
 if not suffix.endswith("_test"):
     raise RuntimeError("Database URL should end with '_test'")
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
-# Settings() reads env at import (app imports it) thus app must be imported after
 from app.main import app, db  # noqa: E402
 
 

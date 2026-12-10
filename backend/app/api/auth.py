@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 import asyncpg
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
@@ -16,6 +16,18 @@ from app.schemas.user import RegisterRequest, User, LoginRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+
+def _cookie_generator(access_token: str | None = None) -> dict[str, Any]:
+    defaults: dict[str, Any] = {
+        "key": "access_token",
+        "httponly": True,
+        "secure": settings.AUTH_COOKIE_SECURE,
+        "samesite": "lax",
+    }
+    if access_token is not None:
+        defaults["value"] = access_token
+        defaults["max_age"] = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    return defaults
 
 async def authenticate_user(
     username: str, password: str, conn: asyncpg.Connection
@@ -74,14 +86,7 @@ async def login_for_token(
     access_token = create_access_token(
         data={"sub": user.username}, expire_delta=access_token_expires
     )
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        secure=False,  # HTTPS only in production
-        samesite="lax",
-        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    )
+    response.set_cookie(**_cookie_generator(access_token))
     return {"message": "Logged in successfully"}
 
 
@@ -119,20 +124,13 @@ async def register(
 
     access_token = create_access_token(data={"sub": user["username"]})
 
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        secure=False,  # HTTPS only in production
-        samesite="lax",
-        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    )
+    response.set_cookie(**_cookie_generator(access_token))
     return {"message": "Successfully registered"}
 
 
 @router.post("/logout")
 async def logout(response: Response):
-    response.delete_cookie("access_token")
+    response.delete_cookie(**_cookie_generator())
     return {"message": "Logged out"}
 
 
