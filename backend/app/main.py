@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.core.config import settings
 from app.core.database import db
+from app.core.db import engine
 
 
 @asynccontextmanager
@@ -15,6 +16,7 @@ async def lifespan(app: FastAPI):
     await db.connect()
     yield
     await db.disconnect()
+    await engine.dispose()
 
 
 app = FastAPI(lifespan=lifespan)

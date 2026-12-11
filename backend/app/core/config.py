@@ -18,5 +18,13 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=ENV_FILE)
 
+    @property
+    def async_database_url(self) -> str:
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return self.DATABASE_URL.replace(
+                "postgresql://", "postgresql+asyncpg://", 1
+            )
+        return self.DATABASE_URL
+
 
 settings = Settings()  # type: ignore[call-arg]
