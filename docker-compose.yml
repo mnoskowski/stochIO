@@ -5,11 +5,42 @@ services:
       POSTGRES_DB: stochio
       POSTGRES_USER: dev
       POSTGRES_PASSWORD: dev
-    ports: ["5433:5432"]
-  backend:
-    build: ./backend
-    depends_on: [db]
-    ports: ["8000:8000"]
-    environment:
-      DATABASE_URL: postgresql://dev:dev@db/stochio
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev -d stochio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
+  migrate:
+    image: stochio-api:local
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://dev:dev@db:5432/stochio
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-at-least-32-chars}
+    restart: "no"
+
+  backend:
+    image: stochio-api:local
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://dev:dev@db:5432/stochio
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-at-least-32-chars}
+      AUTH_COOKIE_SECURE: "false"
+
+volumes:
+  pgdata:
