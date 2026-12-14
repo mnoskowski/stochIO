@@ -5,11 +5,14 @@ import pytest
 
 from app.chem.generators import (
     GENERATORS,
+    SOLUBLE_SOLUTES,
     STOICH_COMPOUNDS,
     format_formula_latex,
     generate_problem,
     mass_to_moles,
     molar_mass,
+    moles_to_mass,
+    solution_molarity_basic,
 )
 from app.chem.problem import Problem, check_answer
 
@@ -43,8 +46,8 @@ def test_format_formula_latex() -> None:
     assert format_formula_latex("NaCl") == r"\mathrm{NaCl}"
 
 
-def test_all_stoich_compounds_have_valid_molar_mass() -> None:
-    for formula, name in STOICH_COMPOUNDS:
+def test_all_compounds_have_valid_molar_mass() -> None:
+    for formula, name in (*STOICH_COMPOUNDS, *SOLUBLE_SOLUTES):
         assert name
         assert molar_mass(formula) > 0
 
@@ -91,10 +94,11 @@ def test_check_answer_handles_zero_target() -> None:
     assert check_answer(2e-6, problem) is False
 
 
-def test_mass_to_moles_is_deterministic() -> None:
-    p1 = mass_to_moles(seed=42)
-    p2 = mass_to_moles(seed=42)
-    p3 = mass_to_moles(seed=43)
+@pytest.mark.parametrize("generator_key", list(GENERATORS.keys()))
+def test_all_generators_are_deterministic(generator_key: str) -> None:
+    p1 = generate_problem(generator_key, seed=42)
+    p2 = generate_problem(generator_key, seed=42)
+    p3 = generate_problem(generator_key, seed=43)
 
     assert p1 == p2
     assert p1 != p3
@@ -117,20 +121,72 @@ def test_mass_to_moles_independent_recomputation() -> None:
     assert math.isclose(problem.answer, expected_moles, rel_tol=1e-12)
 
 
-def test_mass_to_moles_fuzz_1000_seeds() -> None:
+def test_moles_to_mass_independent_recomputation() -> None:
+    problem = moles_to_mass(seed=12345)
+    moles_match = re.search(r"\$(\d+\.\d{3})\\,\\mathrm\{mol\}\$", problem.prompt_latex)
+    assert moles_match is not None
+    moles = float(moles_match.group(1))
+
+    matched_formulas = [
+        formula
+        for formula, _ in STOICH_COMPOUNDS
+        if format_formula_latex(formula) in problem.prompt_latex
+    ]
+    assert len(matched_formulas) == 1
+    expected_mass = moles * molar_mass(matched_formulas[0])
+
+    assert math.isclose(problem.answer, expected_mass, rel_tol=1e-12)
+
+
+def test_solution_molarity_independent_recomputation() -> None:
+    problem = solution_molarity_basic(seed=12345)
+    mass_match = re.search(r"\$(\d+\.\d)\\,\\mathrm\{g\}\$", problem.prompt_latex)
+    vol_match = re.search(r"\$(\d+\.\d)\\,\\mathrm\{mL\}\$", problem.prompt_latex)
+    assert mass_match is not None
+    assert vol_match is not None
+
+    mass_g = float(mass_match.group(1))
+    volume_l = float(vol_match.group(1)) / 1000.0
+
+    matched_formulas = [
+        formula
+        for formula, _ in SOLUBLE_SOLUTES
+        if format_formula_latex(formula) in problem.prompt_latex
+    ]
+    assert len(matched_formulas) == 1
+    expected_molarity = (mass_g / molar_mass(matched_formulas[0])) / volume_l
+
+    assert math.isclose(problem.answer, expected_molarity, rel_tol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "generator_key, expected_unit, min_ans, max_ans",
+    [
+        ("stoich.mass_to_moles", "mol", 0.01, 20.0),
+        ("stoich.moles_to_mass", "g", 0.5, 4000.0),
+        ("solution.molarity_basic", "mol/L", 0.001, 2.0),
+    ],
+)
+def test_generators_fuzz_1000_seeds(
+    generator_key: str, expected_unit: str, min_ans: float, max_ans: float
+) -> None:
     for seed in range(1000):
-        problem = generate_problem("stoich.mass_to_moles", seed)
-        assert problem.generator_key == "stoich.mass_to_moles"
+        problem = generate_problem(generator_key, seed)
+        assert problem.generator_key == generator_key
         assert problem.seed == seed
-        assert problem.unit == "mol"
+        assert problem.unit == expected_unit
         assert math.isfinite(problem.answer)
-        assert 0.01 < problem.answer < 20.0
+        assert min_ans < problem.answer < max_ans
         assert problem.prompt_latex
         assert problem.solution_latex
         assert check_answer(problem.answer, problem) is True
 
 
 def test_generate_problem_unknown_key() -> None:
-    assert "stoich.mass_to_moles" in GENERATORS
+    assert set(GENERATORS.keys()) == {
+        "stoich.mass_to_moles",
+        "stoich.moles_to_mass",
+        "solution.molarity_basic",
+    }
     with pytest.raises(KeyError):
         generate_problem("nonexistent.generator", seed=1)

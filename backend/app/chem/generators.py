@@ -80,9 +80,98 @@ def mass_to_moles(seed: int) -> Problem:
     )
 
 
+SOLUBLE_SOLUTES: tuple[tuple[str, str], ...] = (
+    ("NaCl", "sodium chloride"),
+    ("NaOH", "sodium hydroxide"),
+    ("H2SO4", "sulfuric acid"),
+    ("C6H12O6", "glucose"),
+    ("KMnO4", "potassium permanganate"),
+    ("Na2CO3", "sodium carbonate"),
+    ("CuSO4", "copper(II) sulfate"),
+    ("AgNO3", "silver nitrate"),
+    ("MgCl2", "magnesium chloride"),
+    ("HCl", "hydrochloric acid"),
+    ("HNO3", "nitric acid"),
+    ("K2Cr2O7", "potassium dichromate"),
+)
+
+
+def moles_to_mass(seed: int) -> Problem:
+    """Generate a deterministic moles-to-mass stoichiometry problem (m = n * M)."""
+    rng = random.Random(seed)
+    formula, name = rng.choice(STOICH_COMPOUNDS)
+    moles = round(rng.uniform(0.05, 10.0), 3)
+
+    m_molar = molar_mass(formula)
+    mass_g = moles * m_molar
+    formula_tex = format_formula_latex(formula)
+
+    prompt_latex = (
+        f"Calculate the mass (in $\\mathrm{{g}}$) of "
+        f"${moles:.3f}\\,\\mathrm{{mol}}$ of {name} (${formula_tex}$)."
+    )
+    solution_latex = (
+        f"M({formula_tex}) = {m_molar:.3f}\\,\\mathrm{{g\\,mol^{{-1}}}},\\quad "
+        f"m = n \\cdot M = {moles:.3f} \\times {m_molar:.3f} "
+        f"\\approx {mass_g:.3g}\\,\\mathrm{{g}}"
+    )
+
+    return Problem(
+        generator_key="stoich.moles_to_mass",
+        seed=seed,
+        prompt_latex=prompt_latex,
+        answer=mass_g,
+        unit="g",
+        sig_figs=3,
+        rel_tol=0.01,
+        solution_latex=solution_latex,
+    )
+
+
+def solution_molarity_basic(seed: int) -> Problem:
+    """Generate a deterministic solution molarity problem (c = n / V)."""
+    rng = random.Random(seed)
+    formula, name = rng.choice(SOLUBLE_SOLUTES)
+
+    m_molar = molar_mass(formula)
+    # Bounds keep mass concentration <= 48 g/L, below 20 C saturation for all solutes.
+    mass_g = round(rng.uniform(1.0, 12.0), 1)
+    volume_ml = round(rng.uniform(250.0, 1000.0), 1)
+
+    moles = mass_g / m_molar
+    volume_l = volume_ml / 1000.0
+    molarity = moles / volume_l
+    formula_tex = format_formula_latex(formula)
+
+    prompt_latex = (
+        f"Calculate the molar concentration (in $\\mathrm{{mol\\,L^{{-1}}}}$) of a "
+        f"solution containing ${mass_g:.1f}\\,\\mathrm{{g}}$ of {name} "
+        f"(${formula_tex}$) in ${volume_ml:.1f}\\,\\mathrm{{mL}}$ of solution."
+    )
+    solution_latex = (
+        f"M({formula_tex}) = {m_molar:.3f}\\,\\mathrm{{g\\,mol^{{-1}}}},\\quad "
+        f"n = \\frac{{{mass_g:.1f}}}{{{m_molar:.3f}}} \\approx {moles:.4g}\\,"
+        f"\\mathrm{{mol}},\\quad V = {volume_l:.4g}\\,\\mathrm{{L}},\\quad "
+        f"c = \\frac{{n}}{{V}} \\approx {molarity:.3g}\\,\\mathrm{{mol\\,L^{{-1}}}}"
+    )
+
+    return Problem(
+        generator_key="solution.molarity_basic",
+        seed=seed,
+        prompt_latex=prompt_latex,
+        answer=molarity,
+        unit="mol/L",
+        sig_figs=3,
+        rel_tol=0.01,
+        solution_latex=solution_latex,
+    )
+
+
 GENERATORS: Mapping[str, GeneratorFn] = MappingProxyType(
     {
         "stoich.mass_to_moles": mass_to_moles,
+        "stoich.moles_to_mass": moles_to_mass,
+        "solution.molarity_basic": solution_molarity_basic,
     }
 )
 
