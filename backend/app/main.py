@@ -1,14 +1,13 @@
 from contextlib import asynccontextmanager
-from typing import Annotated
 
-import asyncpg
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.api.auth import router as auth_router
 from app.core.config import settings
 from app.core.database import db
-from app.core.db import engine
+from app.core.db import SessionDep, engine
 
 
 @asynccontextmanager
@@ -32,6 +31,6 @@ app.include_router(auth_router)
 
 
 @app.get("/health")
-async def health(conn: Annotated[asyncpg.Connection, Depends(db.acquire)]):
-    await conn.execute("SELECT 1")
+async def health(session: SessionDep):
+    await session.execute(text("SELECT 1"))
     return {"status": "ok"}

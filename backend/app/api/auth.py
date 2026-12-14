@@ -1,17 +1,20 @@
 from datetime import timedelta
 from typing import Annotated, Any
 
-import asyncpg
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import db
+from app.core.db import SessionDep
 from app.core.security import (
     create_access_token,
     decode_token,
     get_password_hash,
     verify_password,
 )
+from app.models import User as UserModel
 from app.schemas.user import LoginRequest, RegisterRequest, User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -31,23 +34,20 @@ def _cookie_generator(access_token: str | None = None) -> dict[str, Any]:
 
 
 async def authenticate_user(
-    username: str, password: str, conn: asyncpg.Connection
+    username: str, password: str, session: AsyncSession
 ) -> User | None:
-
-    user_record = await conn.fetchrow(
-        "SELECT * FROM users WHERE username = $1", username
-    )
-    if user_record is None:
+    user = await session.scalar(select(UserModel).where(UserModel.username == username))
+    if user is None:
         return None
-    if user_record["disabled"]:
+    if user.disabled:
         return None
-    if not verify_password(password, user_record["hashed_password"]):
+    if not verify_password(password, user.hashed_password):
         return None
-    return User(**dict(user_record))
+    return User.model_validate(user)
 
 
 async def get_current_user(
-    conn: Annotated[asyncpg.Connection, Depends(db.acquire)],
+    session: SessionDep,
     access_token: Annotated[str | None, Cookie()] = None,
 ) -> User:
     if not access_token:
@@ -61,25 +61,23 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Bad token",
         )
-    user_record = await conn.fetchrow(
-        "SELECT * FROM users WHERE username = $1", username
-    )
-    if user_record is None:
+    user = await session.scalar(select(UserModel).where(UserModel.username == username))
+    if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-    if user_record["disabled"]:
+    if user.disabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="User account is disabled"
         )
-    return User(**dict(user_record))
+    return User.model_validate(user)
 
 
 @router.post("/login", status_code=status.HTTP_200_OK)
 async def login_for_token(
     response: Response,
     form_data: LoginRequest,
-    conn: Annotated[asyncpg.Connection, Depends(db.acquire)],
+    session: SessionDep,
 ):
-    user = await authenticate_user(form_data.username, form_data.password, conn)
+    user = await authenticate_user(form_data.username, form_data.password, session)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -97,51 +95,40 @@ async def login_for_token(
 async def register(
     response: Response,
     user_data: RegisterRequest,
-    conn: Annotated[asyncpg.Connection, Depends(db.acquire)],
+    session: SessionDep,
 ):
+    new_user = UserModel(
+        username=user_data.username,
+        email=user_data.email,
+        display_name=user_data.display_name,
+        hashed_password=get_password_hash(user_data.password),
+        first_name=user_data.first_name,
+        last_name=user_data.last_name,
+    )
+    session.add(new_user)
 
-    hashed_password = get_password_hash(user_data.password)
-
-    # Insert the new user
     try:
-        user = await conn.fetchrow(
-            """
-            INSERT INTO users
-               (username,
-                email,
-                display_name,
-                hashed_password,
-                first_name,
-                last_name) VALUES ($1, $2, $3, $4, $5, $6) RETURNING username
-            """,
-            user_data.username,
-            user_data.email,
-            user_data.display_name,
-            hashed_password,
-            user_data.first_name,
-            user_data.last_name,
-        )
-    except asyncpg.UniqueViolationError as e:
-        msg = e.as_dict().get("constraint_name")
-        if msg == "users_username_key":
+        await session.commit()
+    except IntegrityError as e:
+        await session.rollback()
+        orig_cause = getattr(e.orig, "__cause__", None)
+        constraint = getattr(orig_cause, "constraint_name", None)
+        if constraint == "users_username_key":
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Username already taken",
             ) from e
-
-        if msg == "users_email_key":
+        if constraint == "users_email_key":
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Email already registered",
             ) from e
-
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Resource already exists",
         ) from e
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-    access_token = create_access_token(data={"sub": user["username"]})
+
+    access_token = create_access_token(data={"sub": new_user.username})
 
     response.set_cookie(**_cookie_generator(access_token))
     return {"message": "Successfully registered"}
