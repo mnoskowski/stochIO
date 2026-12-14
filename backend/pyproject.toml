@@ -38,22 +38,10 @@ select=[
 ]
 
 [tool.pyright]
-venv=".venv"
+venv = ".venv"
 pythonVersion = "3.12"
-
-# Standard type checking, strictness adjusted below.
-typeCheckingMode = "standard"
-
-# Ensure there's no Any returned/accepted in route handlers
-reportUnknownParameterType = "warning"
-reportUnknownArgumentType = "warning"
-reportUnknownReturnType = "warning"
-
-# Strict rules for data serialization
-strictListInference = true
-strictDictionaryInference = true
-strictSetInference = true
-analyzeUnannotatedFunctions = true
+typeCheckingMode = "strict"
+include = ["app", "tests"]
 
 [tool.pytest.ini_options]
 # Auto so every test runs without a decorator

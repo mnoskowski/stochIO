@@ -6,15 +6,12 @@ from sqlalchemy import text
 
 from app.api.auth import router as auth_router
 from app.core.config import settings
-from app.core.database import db
 from app.core.db import SessionDep, engine
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.connect()
     yield
-    await db.disconnect()
     await engine.dispose()
 
 

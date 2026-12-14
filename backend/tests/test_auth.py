@@ -1,18 +1,24 @@
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 from fastapi import status
 from httpx2 import AsyncClient
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import db
 from app.core.security import create_access_token
+from app.models import User as UserModel
+
+PayloadFactory = Callable[..., dict[str, Any]]
 
 
 @pytest.fixture
-def make_register_payload():
-    def _make(**overrides) -> dict:
+def make_register_payload() -> PayloadFactory:
+    def _make(**overrides: Any) -> dict[str, Any]:
         suffix = uuid.uuid4().hex[:8]
-        base = {
+        base: dict[str, Any] = {
             "username": f"user_{suffix}",
             "email": f"user_{suffix}@example.com",
             "password": "StrongPass123!",
@@ -26,7 +32,9 @@ def make_register_payload():
 
 
 @pytest.fixture
-async def registered_user(client: AsyncClient, make_register_payload) -> dict[str, str]:
+async def registered_user(
+    client: AsyncClient, make_register_payload: PayloadFactory
+) -> dict[str, Any]:
     payload = make_register_payload()
     resp = await client.post("/auth/register", json=payload)
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
@@ -44,8 +52,11 @@ async def registered_user(client: AsyncClient, make_register_payload) -> dict[st
     ],
 )
 async def test_register_valid_payload(
-    client: AsyncClient, make_register_payload, overrides: dict, expected_status: int
-):
+    client: AsyncClient,
+    make_register_payload: PayloadFactory,
+    overrides: dict[str, Any],
+    expected_status: int,
+) -> None:
     payload = make_register_payload(**overrides)
     response = await client.post("/auth/register", json=payload)
     assert response.status_code == expected_status, response.text
@@ -55,19 +66,14 @@ async def test_register_valid_payload(
     "same_field, expected_second_status",
     [
         (None, status.HTTP_201_CREATED),
-        (
-            "email",
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-        ),  # Same email, different username -> 201, 422
-        (
-            "username",
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-        ),  # Same username, different email -> 201, 422
+        ("email", status.HTTP_422_UNPROCESSABLE_CONTENT),
+        ("username", status.HTTP_422_UNPROCESSABLE_CONTENT),
     ],
+    ids=["unique", "duplicate_email", "duplicate_username"],
 )
 async def test_duplicate_register(
     client: AsyncClient,
-    make_register_payload,
+    make_register_payload: PayloadFactory,
     same_field: str | None,
     expected_second_status: int,
 ) -> None:
@@ -85,9 +91,9 @@ async def test_duplicate_register(
 
 
 async def test_login_ep(
-    registered_user: dict,
+    registered_user: dict[str, Any],
     client: AsyncClient,
-):
+) -> None:
     response = await client.post(
         "/auth/login",
         json={
@@ -99,9 +105,9 @@ async def test_login_ep(
 
 
 async def test_password_validation(
-    registered_user: dict,
+    registered_user: dict[str, Any],
     client: AsyncClient,
-):
+) -> None:
     response = await client.post(
         "/auth/login",
         json={
@@ -113,9 +119,9 @@ async def test_password_validation(
 
 
 async def test_login_sets_httponly_cookie_and_authenticates(
-    registered_user: dict,
+    registered_user: dict[str, Any],
     client: AsyncClient,
-):
+) -> None:
     # Clear the cookie left by registered_user
     client.cookies.clear()
     response = await client.get("/auth/me")
@@ -141,10 +147,8 @@ async def test_login_sets_httponly_cookie_and_authenticates(
     assert "hashed_password" not in response.json()
 
 
-async def test_logout_ep(client: AsyncClient, registered_user: dict):
-    response = await client.post(
-        "/auth/logout",
-    )
+async def test_logout_ep(client: AsyncClient, registered_user: dict[str, Any]) -> None:
+    response = await client.post("/auth/logout")
     assert response.status_code == status.HTTP_200_OK, response.text
 
     response = await client.get("/auth/me")
@@ -183,13 +187,15 @@ async def test_me_rejects_invalid_tokens(
 
 async def test_disabled_user_cannot_authenticate_or_login(
     client: AsyncClient,
-    registered_user: dict[str, str],
+    db_session: AsyncSession,
+    registered_user: dict[str, Any],
 ) -> None:
-    async with db.pool.acquire() as conn:
-        await conn.execute(
-            "UPDATE users SET disabled = TRUE WHERE username = $1",
-            registered_user["username"],
-        )
+    await db_session.execute(
+        update(UserModel)
+        .where(UserModel.username == registered_user["username"])
+        .values(disabled=True)
+    )
+    await db_session.commit()
 
     me_response = await client.get("/auth/me")
     assert me_response.status_code == status.HTTP_403_FORBIDDEN, me_response.text

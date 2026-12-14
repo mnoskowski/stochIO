@@ -31,7 +31,9 @@ def create_access_token(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(
+    # pyjwt's key parameter includes an optional cryptography type that is Unknown
+    # when cryptography is not installed (we only use HS256).
+    encoded_jwt: str = jwt.encode(  # type: ignore[reportUnknownMemberType]
         to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM
     )
     return encoded_jwt
@@ -39,7 +41,7 @@ def create_access_token(
 
 def decode_token(token: str) -> str | None:
     try:
-        payload = jwt.decode(
+        payload: dict[str, Any] = jwt.decode(  # type: ignore[reportUnknownMemberType]
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
         )
         sub = payload.get("sub")
