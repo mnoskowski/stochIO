@@ -1062,6 +1062,15 @@ wheels = [
 ]
 
 [[package]]
+name = "molmass"
+version = "2026.11.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/53/e1/33da65786f9e78576a54fd72b49c567e23e59aeb0cc9bb9abe583203e227/molmass-2026.11.1.tar.gz", hash = "sha256:53008fbbf8f02f38ce445e2878025470ccc9e068017f49367c17a5956c7c7808", size = 95963, upload-time = "2026-11-01T02:44:42.685Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/66/5bd0fd74d2eb2e98ea12650eb21302e65d1b4d4706452f27a1e7321330b1/molmass-2026.11.1-py3-none-any.whl", hash = "sha256:f16ba27aea36bb7b9ace10b8d77847946e8b4c9a6a0622c80de9a95bb517ac77", size = 79195, upload-time = "2026-11-01T02:44:41.536Z" },
+]
+
+[[package]]
 name = "nodeenv"
 version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1816,6 +1825,7 @@ dependencies = [
     { name = "asyncpg" },
     { name = "fastapi", extra = ["standard"] },
     { name = "fsrs" },
+    { name = "molmass" },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -1838,6 +1848,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.136.1" },
     { name = "fsrs", specifier = ">=6.3.1" },
+    { name = "molmass", specifier = ">=2026.11.1" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.13.4" },
     { name = "pydantic-settings", specifier = ">=2.14.1" },
     { name = "pyjwt", specifier = ">=2.12.1" },
