@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.api.auth import router as auth_router
+from app.api.problems import router as problems_router
 from app.core.config import settings
 from app.core.db import SessionDep, engine
 
@@ -25,6 +26,7 @@ app.add_middleware(
     allow_credentials=True,
 )
 app.include_router(auth_router)
+app.include_router(problems_router)
 
 
 @app.get("/health")

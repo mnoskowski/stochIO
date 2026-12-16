@@ -71,6 +71,21 @@ async def get_current_user(
     return User.model_validate(user)
 
 
+async def get_optional_user(
+    session: SessionDep,
+    access_token: Annotated[str | None, Cookie()] = None,
+) -> User | None:
+    if not access_token:
+        return None
+    username = decode_token(access_token)
+    if username is None:
+        return None
+    user = await session.scalar(select(UserModel).where(UserModel.username == username))
+    if user is None or user.disabled:
+        return None
+    return User.model_validate(user)
+
+
 @router.post("/login", status_code=status.HTTP_200_OK)
 async def login_for_token(
     response: Response,
