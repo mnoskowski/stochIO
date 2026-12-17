@@ -8,7 +8,8 @@ resource "google_project_service" "apis" {
     "run.googleapis.com",
     "artifactregistry.googleapis.com",
     "secretmanager.googleapis.com",
-    "iam.googleapis.com"
+    "iam.googleapis.com",
+    "sqladmin.googleapis.com"
   ])
   service            = each.key
   disable_on_destroy = false
@@ -58,7 +59,15 @@ resource "google_secret_manager_secret_iam_member" "runtime_secret_accessor" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.cloudrun_runtime.email}"
 }
+resource "google_project_iam_member" "runtime_roles" {
+  for_each = toset([
+    "roles/cloudsql.client"
+  ])
+  project = var.project_id
+  role    = each.key
+  member  = "serviceAccount:${google_service_account.cloudrun_runtime.email}"
 
+}
 resource "google_service_account" "cicd_deployer" {
   account_id   = "stochio-deployer"
   display_name = "CI/CD deployer SA"
@@ -90,13 +99,24 @@ resource "google_cloud_run_v2_service" "app" {
   depends_on = [
     google_project_service.apis,
     google_service_account.cloudrun_runtime,
+    google_project_iam_member.runtime_roles,
     google_secret_manager_secret_iam_member.runtime_secret_accessor
   ]
 
   template {
     service_account = google_service_account.cloudrun_runtime.email
+    volumes {
+      name = "cloudsql"
+      cloud_sql_instance {
+        instances = [var.cloudsql_connection_name]
+      }
+    }
     containers {
       image = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.repo.repository_id}/stochio:${var.image_tag}"
+      volume_mounts {
+        mount_path = "/cloudsql"
+        name       = "cloudsql"
+      }
       env {
         name  = "AUTH_COOKIE_SECURE"
         value = "true"

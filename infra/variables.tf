@@ -24,3 +24,8 @@ variable "app_secrets" {
     SECRET_KEY   = "stochio-secret-key"
   }
 }
+
+variable "cloudsql_connection_name" {
+  type        = string
+  description = "SQL connection name"
+}

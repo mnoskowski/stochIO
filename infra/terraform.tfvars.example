@@ -1,4 +1,5 @@
 project_id = "gcp-project-id" # required
 region = "middle-earth2"
 image_tag = "latest"
+cloudsql_connection_name="project-id:region:sql-service-name"
 
