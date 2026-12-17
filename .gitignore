@@ -5,3 +5,9 @@ __pycache__
 DOCS/stack-local-reference.md
 skills
 .idea/
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example

@@ -1,0 +1,4 @@
+project_id = "gcp-project-id" # required
+region = "middle-earth2"
+image_tag = "latest"
+
