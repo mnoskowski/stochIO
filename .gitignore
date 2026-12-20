@@ -2,7 +2,6 @@ __pycache__
 .env
 .venv
 .python-version
-DOCS/stack-local-reference.md
 skills
 .idea/
 
@@ -11,3 +10,7 @@ skills
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+
+# vim related
+*.swp~
+*.un~
