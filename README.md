@@ -6,8 +6,17 @@ Algorithmic chemistry practice API built with **FastAPI**, **async SQLAlchemy 2.
 
 Instead of a static database of questions, StochIO deterministically generates problem parameters from 63-bit seeds. The app tracks accuracy and solve times per problem type to surface weak spots.
 
-- **Live API (`europe-central2`):** https://stochio-3rwl5safcq-lm.a.run.app
-- **Health check:** `/health` *(scales to zero when idle)*
+- **Live API Docs (europe-central2):** https://stochio-3rwl5safcq-lm.a.run.app/docs
+
+- **Health check:** https://stochio-3rwl5safcq-lm.a.run.app/health *(scales to zero when idle)*
+
+## Local Setup
+
+### Docker Compose (full stack)
+```bash
+docker compose up --build
+curl http://localhost:8000/health
+```
 
 ### Stack
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, async SQLAlchemy 2.0 (`asyncpg`), Alembic, `molmass`
@@ -29,7 +38,7 @@ flowchart LR
 
 ## Infrastructure & CI/CD
 - **Terraform (`infra/`):** Provisions APIs, Artifact Registry, Secret Manager containers, Cloud Run v2, and WIF.
-- **IAM & CD:** Separate runtime and deploy identities with least-privilege, resource-scoped roles. Pushes to `main`, run checks and Terraform validation first, then deploy via keyless OIDC and smoke-test `/health`.
+- **IAM & CD:** Separate runtime and deploy identities with least-privilege, resource-scoped roles. Pushes to `main` run checks and Terraform validation first, then deploy via keyless OIDC and smoke-test `/health`.
 - **Secrets:** Managed in Secret Manager (`gcloud secrets versions add`); never stored in the repo.
 
 ## Trade-offs
@@ -40,7 +49,7 @@ flowchart LR
 ### Roadmap
 - **Frontend:** Small guest sandbox served from the same container in React + Vite
 - **Spaced Repetition:** FSRS-6 based spaced repetition using flashcards
-- **Gap analysis:** Per-user gap analysis working along flashcards
+- **Gap analysis:** Per-user gap analysis working alongside flashcards
 
 
 
