@@ -16,7 +16,6 @@ Instead of a static database of questions, StochIO deterministically generates p
 - **Quality:** `uv`, `ruff` (lint + format + `ASYNC` rules), `pyright` (strict), `pytest` + `pytest-asyncio` (62 tests, savepoint rollback isolation)
 - **Infra & CI/CD:** Multi-stage non-root `Dockerfile`, Docker Compose (`db` → `migrate` → `backend`), Terraform (`infra/`), keyless GitHub Actions CI/CD via GCP Workload Identity Federation
 
----
 
 ## Architecture
 ```mermaid
