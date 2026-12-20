@@ -32,6 +32,11 @@ flowchart LR
 - **IAM & CD:** Separate runtime and deploy identities with least-privilege, resource-scoped roles. Pushes to `main`, run checks and Terraform validation first, then deploy via keyless OIDC and smoke-test `/health`.
 - **Secrets:** Managed in Secret Manager (`gcloud secrets versions add`); never stored in the repo.
 
+## Trade-offs
+- **`molmass` over `mendeleev`:** Keeps IUPAC parsing without pulling heavy scientific stacks into cold starts.
+- **Stateless HMAC problem tokens:** Avoids DB writes for guest attempts and computes solve duration server-side.
+- **Savepoint-isolated tests:** Rolls back per-test transactions for fast, clean runs *(details in `docs/`)*.
+
 ### Roadmap
 - **Frontend:** Small guest sandbox served from the same container in React + Vite
 - **Spaced Repetition:** FSRS-6 based spaced repetition using flashcards
