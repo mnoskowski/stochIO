@@ -29,3 +29,9 @@ variable "cloudsql_connection_name" {
   type        = string
   description = "SQL connection name"
 }
+
+variable "github_repo" {
+  type        = string
+  description = "GitHub repository (owner/name) allowed to deploy via Workload Identity Federation"
+  default     = "mnoskowski/stochIO"
+}
