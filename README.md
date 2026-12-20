@@ -10,6 +10,8 @@ Instead of a static database of questions, StochIO deterministically generates p
 
 - **Health check:** https://stochio-3rwl5safcq-lm.a.run.app/health *(scales to zero when idle)*
 
+*Note: Initial loading may take a few seconds as the service scales up on demand (cold start).*
+
 ### Stack
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, async SQLAlchemy 2.0 (`asyncpg`), Alembic, `molmass`
 - **Security:** Argon2id passwords, HS256 JWT cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in prod), stateless HMAC-SHA256 problem tokens
