@@ -11,3 +11,7 @@ skills
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+
+# vim related
+*.swp~
+*.un~
