@@ -10,6 +10,12 @@ Instead of a static database of questions, StochIO deterministically generates p
 
 - **Health check:** https://stochio-3rwl5safcq-lm.a.run.app/health *(scales to zero when idle)*
 
+### Stack
+- **Backend:** Python 3.12, FastAPI, Pydantic v2, async SQLAlchemy 2.0 (`asyncpg`), Alembic, `molmass`
+- **Security:** Argon2id passwords, HS256 JWT cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in prod), stateless HMAC-SHA256 problem tokens
+- **Quality:** `uv`, `ruff` (including `ASYNC` rules), `pyright` (strict), `pytest` + `pytest-asyncio`
+- **Infra & CI/CD:** Multi-stage non-root `Dockerfile`, Compose, Terraform (`infra/`), GitHub Actions CI/CD via GCP WIF
+
 ## Local Setup
 
 ### Docker Compose (full stack)
@@ -18,11 +24,6 @@ docker compose up --build
 curl http://localhost:8000/health
 ```
 
-### Stack
-- **Backend:** Python 3.12, FastAPI, Pydantic v2, async SQLAlchemy 2.0 (`asyncpg`), Alembic, `molmass`
-- **Security:** Argon2id passwords, HS256 JWT cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in prod), stateless HMAC-SHA256 problem tokens
-- **Quality:** `uv`, `ruff` (including `ASYNC` rules), `pyright` (strict), `pytest` + `pytest-asyncio`
-- **Infra & CI/CD:** Multi-stage non-root `Dockerfile`, Compose, Terraform (`infra/`), GitHub Actions CI/CD via GCP WIF
 
 
 ## Architecture
