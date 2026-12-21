@@ -41,7 +41,7 @@ flowchart LR
 
 ## Infrastructure & CI/CD
 - **Terraform (`infra/`):** Provisions APIs, Artifact Registry, Secret Manager containers, Cloud Run v2, and WIF.
-- **IAM & CD:** Separate runtime and deploy identities with least-privilege, resource-scoped roles. Pushes to `main` run checks and Terraform validation first, then deploy via keyless OIDC and smoke-test `/health`.
+- **IAM & CD:** Separate runtime and deploy identities with least-privilege, resource-scoped roles. Pushes to `main` run checks and Terraform validation first, then deploy via keyless OIDC and smoke-test end-points.
 - **Secrets:** Managed in Secret Manager (`gcloud secrets versions add`); never stored in the repo.
 
 ## Trade-offs
